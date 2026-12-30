@@ -2,20 +2,23 @@
 // NAVIGATION & AUDIO ENGINE
 // ==========================================
 let activeCleanup = null;
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContextClass();
 
 function playTone(freq, type = 'sine', duration = 0.15, vol = 0.2) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + duration);
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
 }
 
 document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -24,7 +27,8 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
     document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.game-grid').forEach(g => g.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById(`grid-${btn.dataset.mode}`).classList.add('active');
+    const targetGrid = document.getElementById('grid-' + btn.dataset.mode);
+    if (targetGrid) targetGrid.classList.add('active');
   });
 });
 
@@ -134,7 +138,6 @@ function initBlockSmash(stage) {
     return { board: copy, cleared: fullRows.length + fullCols.length };
   }
 
-  // Simulates placing 3 pieces sequentially so there is always a valid path
   function generateSolvableSet() {
     let simBoard = grid.map(r => [...r]);
     const chosen = [];
@@ -179,7 +182,7 @@ function initBlockSmash(stage) {
           tray[selectedIdx] = null;
           if (tray.every(p => p === null)) generateSolvableSet();
           else selectedIdx = tray.findIndex(p => p !== null);
-          document.getElementById('bs-status').textContent = `Score: ${score}`;
+          document.getElementById('bs-status').textContent = 'Score: ' + score;
           render();
         };
         boardEl.appendChild(cell);
@@ -192,7 +195,7 @@ function initBlockSmash(stage) {
       if (!shape) return;
       const pEl = document.createElement('div');
       pEl.className = 'bs-piece' + (idx === selectedIdx ? ' selected' : '');
-      pEl.style.gridTemplateColumns = `repeat(${shape[0].length}, 20px)`;
+      pEl.style.gridTemplateColumns = 'repeat(' + shape[0].length + ', 20px)';
       shape.forEach(row =>
         row.forEach(v => {
           const m = document.createElement('div');
@@ -332,16 +335,14 @@ function initMiniSonic(stage) {
     }
 
     document.getElementById('sonic-hud').textContent = won
-      ? `STAGE CLEAR! Rings Collected: ${player.ringCount}`
-      : `Rings: ${player.ringCount} | Speed: ${Math.abs(Math.round(player.vx * 12))} mph`;
+      ? 'STAGE CLEAR! Rings Collected: ' + player.ringCount
+      : 'Rings: ' + player.ringCount + ' | Speed: ' + Math.abs(Math.round(player.vx * 12)) + ' mph';
 
-    // Render
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const camX = Math.max(0, player.x - 220);
     ctx.save();
     ctx.translate(-camX, 0);
 
-    // Platforms
     platforms.forEach(p => {
       ctx.fillStyle = '#27272a';
       ctx.fillRect(p.x, p.y, p.w, p.h);
@@ -349,7 +350,6 @@ function initMiniSonic(stage) {
       ctx.fillRect(p.x, p.y, p.w, 6);
     });
 
-    // Goal Post
     ctx.fillStyle = '#9ca3af';
     ctx.fillRect(goalX, 170, 8, 100);
     ctx.fillStyle = won ? '#22c55e' : '#ff1a1a';
@@ -357,7 +357,6 @@ function initMiniSonic(stage) {
     ctx.arc(goalX + 4, 165, 18, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rings
     rings.forEach(rg => {
       if (rg.collected) return;
       ctx.strokeStyle = '#facc15';
@@ -367,14 +366,12 @@ function initMiniSonic(stage) {
       ctx.stroke();
     });
 
-    // Enemies
     enemies.forEach(en => {
       if (!en.alive) return;
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(en.x - 14, en.y - 14, 28, 28);
     });
 
-    // Mini Sonic
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.spin);
@@ -529,7 +526,6 @@ function initSlidingPuzzle(stage) {
     size = newSize;
     moves = 0;
     tiles = Array.from({ length: size * size }, (_, i) => (i + 1) % (size * size));
-    // Shuffle via valid moves to guarantee 100% solvability
     let emptyIdx = tiles.indexOf(0);
     for (let i = 0; i < size * size * 35; i++) {
       const neighbors = getNeighbors(emptyIdx);
@@ -553,12 +549,12 @@ function initSlidingPuzzle(stage) {
   function render() {
     const board = document.getElementById('sp-board');
     const px = size === 3 ? 85 : size === 4 ? 70 : 58;
-    board.style.gridTemplateColumns = `repeat(${size}, ${px}px)`;
+    board.style.gridTemplateColumns = 'repeat(' + size + ', ' + px + 'px)';
     board.innerHTML = '';
 
     tiles.forEach((val, idx) => {
       const tile = document.createElement('div');
-      tile.style.height = `${px}px`;
+      tile.style.height = px + 'px';
       if (val === 0) {
         tile.className = 'sp-tile empty';
       } else {
@@ -572,8 +568,8 @@ function initSlidingPuzzle(stage) {
             playTone(360, 'sine', 0.08);
             const solved = tiles.every((v, i) => v === (i + 1) % (size * size));
             document.getElementById('sp-status').textContent = solved
-              ? `SOLVED IN ${moves} MOVES!`
-              : `Moves: ${moves}`;
+              ? 'SOLVED IN ' + moves + ' MOVES!'
+              : 'Moves: ' + moves;
             render();
           }
         };
@@ -617,11 +613,11 @@ function initLiarsButton(stage) {
   btn.onclick = () => {
     clicks++;
     playTone(140 + (clicks % 6) * 60, 'sawtooth', 0.18);
-    document.getElementById('lb-count').textContent = `Times You Disobeyed: ${clicks}`;
+    document.getElementById('lb-count').textContent = 'Times You Disobeyed: ' + clicks;
     document.getElementById('lb-msg').textContent = LINES[clicks % LINES.length];
 
     if (clicks % 4 === 0) {
-      btn.style.transform = `translate(${Math.random() * 120 - 60}px, ${Math.random() * 40 - 20}px)`;
+      btn.style.transform = 'translate(' + (Math.random() * 120 - 60) + 'px, ' + (Math.random() * 40 - 20) + 'px)';
     } else {
       btn.style.transform = 'translate(0, 0)';
     }
@@ -655,7 +651,6 @@ function initDontFlinch(stage) {
 
     const delay = Math.floor(Math.random() * 7000) + 3000;
     timer = setTimeout(() => {
-      // Synthesized jump-scare shriek
       playTone(950, 'sawtooth', 0.6, 0.45);
       playTone(140, 'square', 0.6, 0.45);
       box.style.background = '#ff1a1a';
@@ -679,7 +674,7 @@ function initDontFlinch(stage) {
   }
 
   function updateHud() {
-    document.getElementById('df-hud').textContent = `P1 Flinches: ${p1} | P2 Flinches: ${p2}`;
+    document.getElementById('df-hud').textContent = 'P1 Flinches: ' + p1 + ' | P2 Flinches: ' + p2;
   }
 
   document.getElementById('df-start').onclick = startRound;
@@ -772,8 +767,8 @@ function initChess(vsAI) {
     if (board[tr][tc] === 'p' && tr === 7) board[tr][tc] = 'q';
     playTone(captured ? 300 : 480, 'sine', 0.1);
 
-    if (captured.toLowerCase() === 'k') {
-      document.getElementById('chess-status').textContent = `${turn === 'w' ? 'WHITE' : 'RED'} WINS BY KING CAPTURE!`;
+    if (captured && captured.toLowerCase() === 'k') {
+      document.getElementById('chess-status').textContent = (turn === 'w' ? 'WHITE' : 'RED') + ' WINS BY KING CAPTURE!';
       turn = 'done';
       render();
       return;
@@ -815,7 +810,7 @@ function initChess(vsAI) {
         const sq = document.createElement('div');
         const isSel = selected && selected[0] === r && selected[1] === c;
         const isVal = validMoves.some(([vr, vc]) => vr === r && vc === c);
-        sq.className = `chess-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}${isSel ? ' selected' : ''}${isVal ? ' valid' : ''}`;
+        sq.className = 'chess-sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark') + (isSel ? ' selected' : '') + (isVal ? ' valid' : '');
         const p = board[r][c];
         if (p) {
           sq.textContent = SYMBOLS[p];
@@ -848,7 +843,7 @@ function initChess(vsAI) {
 // 8. TUG-OF-WAR (2 PLAYER)
 // ==========================================
 function initTugOfWar(stage) {
-  let pos = 50; // 0 = P1 wins, 100 = P2 wins
+  let pos = 50;
   let active = true;
 
   stage.innerHTML = `
@@ -865,7 +860,7 @@ function initTugOfWar(stage) {
     if (e.code === 'KeyA') pos -= 3.2;
     if (e.code === 'KeyL') pos += 3.2;
     pos = Math.max(0, Math.min(100, pos));
-    document.getElementById('tow-orb').style.left = `calc(${pos}% - 18px)`;
+    document.getElementById('tow-orb').style.left = 'calc(' + pos + '% - 18px)';
 
     if (pos <= 3) {
       active = false;
@@ -879,4 +874,345 @@ function initTugOfWar(stage) {
   };
 
   window.addEventListener('keydown', onKey);
-  document.getElementById('
+  document.getElementById('tow-reset').onclick = () => {
+    pos = 50;
+    active = true;
+    document.getElementById('tow-orb').style.left = 'calc(50% - 18px)';
+    document.getElementById('tow-status').textContent = 'P1: Mash [A] | P2: Mash [L]';
+  };
+
+  activeCleanup = () => window.removeEventListener('keydown', onKey);
+}
+
+// ==========================================
+// 9. MIND READER (2 PLAYER)
+// ==========================================
+function initMindReader(stage) {
+  let p1Choice = null, p2Choice = null;
+  let p1Score = 0, p2Score = 0;
+
+  stage.innerHTML = `
+    <div class="status-banner" id="mr-hud">P1 (Match): 0 | P2 (Mismatch): 0</div>
+    <p id="mr-prompt" style="margin-bottom:1rem;color:#d1d5db;">P1: Press keys [1]–[5] | P2: Press keys [6]–[0] (6=1, 7=2, 8=3, 9=4, 0=5)</p>
+    <div class="status-banner" id="mr-result" style="color:#ff1a1a;">Waiting for both players...</div>
+    <div class="controls-row"><button class="grey-btn" id="mr-next">NEXT ROUND</button></div>
+  `;
+
+  const onKey = e => {
+    const p1Map = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5 };
+    const p2Map = { Digit6: 1, Digit7: 2, Digit8: 3, Digit9: 4, Digit0: 5 };
+    if (p1Map[e.code] && p1Choice === null) {
+      p1Choice = p1Map[e.code];
+      playTone(320, 'sine', 0.08);
+    }
+    if (p2Map[e.code] && p2Choice === null) {
+      p2Choice = p2Map[e.code];
+      playTone(420, 'sine', 0.08);
+    }
+
+    if (p1Choice !== null && p2Choice !== null && p1Choice !== 'done') {
+      const matched = p1Choice === p2Choice;
+      if (matched) p1Score++;
+      else p2Score++;
+      document.getElementById('mr-hud').textContent = 'P1 (Match): ' + p1Score + ' | P2 (Mismatch): ' + p2Score;
+      document.getElementById('mr-result').textContent =
+        'P1 picked ' + p1Choice + ' | P2 picked ' + p2Choice + ' — ' + (matched ? 'MIND READ! P1 SCORES!' : 'DODGED! P2 SCORES!');
+      p1Choice = 'done';
+      p2Choice = 'done';
+    } else if (p1Choice !== null && p1Choice !== 'done') {
+      document.getElementById('mr-result').textContent = 'P1 Locked In! Waiting for P2...';
+    } else if (p2Choice !== null && p2Choice !== 'done') {
+      document.getElementById('mr-result').textContent = 'P2 Locked In! Waiting for P1...';
+    }
+  };
+
+  window.addEventListener('keydown', onKey);
+  document.getElementById('mr-next').onclick = () => {
+    p1Choice = null;
+    p2Choice = null;
+    document.getElementById('mr-result').textContent = 'Waiting for both players...';
+  };
+
+  activeCleanup = () => window.removeEventListener('keydown', onKey);
+}
+
+// ==========================================
+// 10. BLIND STOPWATCH (2 PLAYER)
+// ==========================================
+function initBlindStopwatch(stage) {
+  let startTime = 0, p1Time = null, p2Time = null, animId = null, running = false;
+
+  stage.innerHTML = `
+    <div class="status-banner">Target: 10.00s — Timer vanishes at 3.00s!</div>
+    <p style="color:#9ca3af;margin-bottom:1rem;">P1 press [A] to stop | P2 press [L] to stop</p>
+    <div id="bsw-clock" style="font-size:3.5rem;font-weight:900;letter-spacing:2px;margin:1rem 0;color:#ff1a1a;">0.00s</div>
+    <div class="status-banner" id="bsw-res"></div>
+    <div class="controls-row"><button class="grey-btn" id="bsw-start">START CLOCK</button></div>
+  `;
+
+  function tick() {
+    if (!running) return;
+    const elapsed = (performance.now() - startTime) / 1000;
+    const clockEl = document.getElementById('bsw-clock');
+    clockEl.textContent = elapsed < 3.0 ? elapsed.toFixed(2) + 's' : '??.??s';
+
+    if (p1Time !== null && p2Time !== null) {
+      running = false;
+      const d1 = Math.abs(10 - p1Time).toFixed(3);
+      const d2 = Math.abs(10 - p2Time).toFixed(3);
+      const winner = Number(d1) < Number(d2) ? 'PLAYER 1 WINS!' : Number(d2) < Number(d1) ? 'PLAYER 2 WINS!' : 'EXACT TIE!';
+      clockEl.textContent = '10.00s';
+      document.getElementById('bsw-res').textContent =
+        'P1: ' + p1Time.toFixed(2) + 's (off by ' + d1 + 's) | P2: ' + p2Time.toFixed(2) + 's (off by ' + d2 + 's) → ' + winner;
+      return;
+    }
+    animId = requestAnimationFrame(tick);
+  }
+
+  const onKey = e => {
+    if (!running) return;
+    const elapsed = (performance.now() - startTime) / 1000;
+    if (e.code === 'KeyA' && p1Time === null) {
+      p1Time = elapsed;
+      playTone(440, 'sine', 0.1);
+    }
+    if (e.code === 'KeyL' && p2Time === null) {
+      p2Time = elapsed;
+      playTone(540, 'sine', 0.1);
+    }
+  };
+
+  window.addEventListener('keydown', onKey);
+  document.getElementById('bsw-start').onclick = () => {
+    p1Time = null;
+    p2Time = null;
+    startTime = performance.now();
+    running = true;
+    document.getElementById('bsw-res').textContent = '';
+    cancelAnimationFrame(animId);
+    tick();
+  };
+
+  activeCleanup = () => {
+    running = false;
+    cancelAnimationFrame(animId);
+    window.removeEventListener('keydown', onKey);
+  };
+}
+
+// ==========================================
+// 12. COPYCAT (VS AI)
+// ==========================================
+function initCopycat(stage) {
+  const FREQS = [261.6, 329.6, 392.0, 523.2];
+  let sequence = [], playerIdx = 0, locked = true, round = 0;
+
+  stage.innerHTML = `
+    <div class="status-banner" id="cc-status">Press START to watch the AI's pattern</div>
+    <div class="cc-grid">
+      <div class="cc-pad" data-id="0"></div>
+      <div class="cc-pad" data-id="1"></div>
+      <div class="cc-pad" data-id="2"></div>
+      <div class="cc-pad" data-id="3"></div>
+    </div>
+    <div class="controls-row"><button class="grey-btn" id="cc-start">START</button></div>
+  `;
+
+  const pads = [...document.querySelectorAll('.cc-pad')];
+
+  function flash(id) {
+    pads[id].classList.add('lit');
+    playTone(FREQS[id], 'triangle', 0.25);
+    setTimeout(() => pads[id].classList.remove('lit'), 280);
+  }
+
+  function nextRound() {
+    round++;
+    playerIdx = 0;
+    locked = true;
+    sequence.push(Math.floor(Math.random() * 4));
+    document.getElementById('cc-status').textContent = 'Round ' + round + ' — Watch closely...';
+
+    sequence.forEach((padId, i) => {
+      setTimeout(() => {
+        flash(padId);
+        if (i === sequence.length - 1) {
+          setTimeout(() => {
+            locked = false;
+            document.getElementById('cc-status').textContent = 'Your Turn! (' + sequence.length + ' steps)';
+          }, 350);
+        }
+      }, (i + 1) * 520);
+    });
+  }
+
+  pads.forEach(pad => {
+    pad.onclick = () => {
+      if (locked) return;
+      const id = Number(pad.dataset.id);
+      flash(id);
+      if (id !== sequence[playerIdx]) {
+        locked = true;
+        playTone(110, 'sawtooth', 0.4);
+        document.getElementById('cc-status').textContent = 'GAME OVER! You reached Round ' + round + '.';
+        return;
+      }
+      playerIdx++;
+      if (playerIdx === sequence.length) {
+        locked = true;
+        setTimeout(nextRound, 700);
+      }
+    };
+  });
+
+  document.getElementById('cc-start').onclick = () => {
+    sequence = [];
+    round = 0;
+    nextRound();
+  };
+}
+
+// ==========================================
+// 13. ROCK PAPER SCISSORS: MIND GAMES (VS AI)
+// ==========================================
+function initRpsMindGames(stage) {
+  const MOVES = ['ROCK', 'PAPER', 'SCISSORS'];
+  let aiActual = '', wins = 0, losses = 0;
+
+  stage.innerHTML = `
+    <div class="status-banner" id="rpsm-hud">Wins: 0 | Losses: 0</div>
+    <div class="status-banner" id="rpsm-tell" style="color:#ff1a1a;"></div>
+    <div class="controls-row">
+      <button class="grey-btn rpsm-btn" data-m="ROCK">🪨 ROCK</button>
+      <button class="grey-btn rpsm-btn" data-m="PAPER">📄 PAPER</button>
+      <button class="grey-btn rpsm-btn" data-m="SCISSORS">✂️ SCISSORS</button>
+    </div>
+    <div class="status-banner" id="rpsm-res"></div>
+  `;
+
+  function prepRound() {
+    aiActual = MOVES[Math.floor(Math.random() * 3)];
+    const bluff = Math.random() < 0.5;
+    const claimed = bluff ? MOVES.filter(m => m !== aiActual)[Math.floor(Math.random() * 2)] : aiActual;
+    const lines = [
+      'AI: "I\'m feeling predictable. I\'m throwing ' + claimed + '."',
+      'AI: "Don\'t overthink it—I picked ' + claimed + '."',
+      'AI: "You wouldn\'t dare counter my ' + claimed + '."'
+    ];
+    document.getElementById('rpsm-tell').textContent = lines[Math.floor(Math.random() * lines.length)];
+  }
+
+  document.querySelectorAll('.rpsm-btn').forEach(btn => {
+    btn.onclick = () => {
+      const p = btn.dataset.m;
+      let outcome = '';
+      if (p === aiActual) {
+        outcome = 'TIE! AI actually played ' + aiActual + '.';
+      } else if (
+        (p === 'ROCK' && aiActual === 'SCISSORS') ||
+        (p === 'PAPER' && aiActual === 'ROCK') ||
+        (p === 'SCISSORS' && aiActual === 'PAPER')
+      ) {
+        wins++;
+        playTone(580, 'triangle', 0.15);
+        outcome = 'YOU WIN! AI actually played ' + aiActual + '.';
+      } else {
+        losses++;
+        playTone(180, 'sawtooth', 0.2);
+        outcome = 'YOU LOSE! AI actually played ' + aiActual + '.';
+      }
+      document.getElementById('rpsm-hud').textContent = 'Wins: ' + wins + ' | Losses: ' + losses;
+      document.getElementById('rpsm-res').textContent = outcome;
+      prepRound();
+    };
+  });
+
+  prepRound();
+}
+
+// ==========================================
+// 14. THE INTERROGATOR (20-Questions AI)
+// ==========================================
+function initInterrogator(stage) {
+  const TREE = {
+    q: 'Is it alive (an animal, plant, or person)?',
+    yes: {
+      q: 'Is it bigger than a microwave?',
+      yes: {
+        q: 'Does it have four legs?',
+        yes: {
+          q: 'Would you commonly keep it as a house pet?',
+          yes: { guess: 'A DOG (or CAT)' },
+          no: { guess: 'A LION, HORSE, or BEAR' }
+        },
+        no: {
+          q: 'Is it a human being (real or fictional)?',
+          yes: { guess: 'A FAMOUS CELEBRITY or SUPERHERO' },
+          no: { guess: 'A SHARK, BIRD, or DINOSAUR' }
+        }
+      },
+      no: {
+        q: 'Can it fly?',
+        yes: { guess: 'A BEE, BUTTERFLY, or MOSQUITO' },
+        no: { guess: 'A SPIDER, ANT, or FROG' }
+      }
+    },
+    no: {
+      q: 'Does it use electricity or batteries?',
+      yes: {
+        q: 'Can it fit inside your pocket?',
+        yes: { guess: 'A SMARTPHONE (or EARBUDS)' },
+        no: { guess: 'A GAMING CONSOLE, TV, or LAPTOP' }
+      },
+      no: {
+        q: 'Can you eat or drink it?',
+        yes: { guess: 'PIZZA, BURGER, or ICE CREAM' },
+        no: {
+          q: 'Does it have wheels?',
+          yes: { guess: 'A CAR, BICYCLE, or SKATEBOARD' },
+          no: { guess: 'A SWORD, BOOK, or SOCCER BALL' }
+        }
+      }
+    }
+  };
+
+  let node = TREE;
+
+  stage.innerHTML = `
+    <p style="color:#9ca3af;margin-bottom:1rem;">Think of any person, animal, or object...</p>
+    <div class="status-banner" id="int-q"></div>
+    <div class="controls-row" id="int-btns"></div>
+  `;
+
+  function renderNode() {
+    const qEl = document.getElementById('int-q');
+    const btns = document.getElementById('int-btns');
+    btns.innerHTML = '';
+
+    if (node.guess) {
+      playTone(620, 'triangle', 0.25);
+      qEl.textContent = 'I HAVE READ YOUR MIND: You are thinking of ' + node.guess + '!';
+      const again = document.createElement('button');
+      again.className = 'grey-btn';
+      again.textContent = 'PLAY AGAIN';
+      again.onclick = () => { node = TREE; renderNode(); };
+      btns.appendChild(again);
+      return;
+    }
+
+    qEl.textContent = node.q;
+    ['YES', 'NO'].forEach(ans => {
+      const b = document.createElement('button');
+      b.className = 'grey-btn';
+      b.textContent = ans;
+      b.onclick = () => {
+        playTone(ans === 'YES' ? 440 : 300, 'sine', 0.1);
+        node = ans === 'YES' ? node.yes : node.no;
+        renderNode();
+      };
+      btns.appendChild(b);
+    });
+  }
+
+  renderNode();
+}
