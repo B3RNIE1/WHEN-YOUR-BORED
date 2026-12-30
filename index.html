@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHEN YOUR BORED</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Glowing Pulsing Red Cracks Background -->
+  <div class="cracks-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <g class="crack-glow">
+        <polyline points="0,120 180,190 310,140 520,260 690,210 880,340 1120,280 1440,390" />
+        <polyline points="310,140 270,310 410,450 360,620 510,780 480,900" />
+        <polyline points="880,340 950,510 830,660 990,810 1150,900" />
+        <polyline points="1440,80 1210,150 1050,90 840,180 690,210" />
+        <polyline points="0,680 210,610 360,620" />
+        <polyline points="520,260 580,420 740,520 830,660" />
+        <polyline points="1120,280 1260,460 1190,640 1350,790" />
+      </g>
+    </svg>
+  </div>
+
+  <header>
+    <h1>WHEN YOUR BORED</h1>
+    <p class="subtitle">CHOOSE YOUR MODE</p>
+  </header>
+
+  <!-- Main Category Navigation -->
+  <nav class="mode-nav">
+    <button class="grey-btn mode-btn active" data-mode="1p">1 PLAYER</button>
+    <button class="grey-btn mode-btn" data-mode="2p">2 PLAYER</button>
+    <button class="grey-btn mode-btn" data-mode="ai">VS AI</button>
+  </nav>
+
+  <!-- Game Menu Grid -->
+  <main id="menu-view" class="menu-container">
+    <!-- 1 PLAYER GAMES -->
+    <section class="game-grid active" id="grid-1p">
+      <div class="game-card">
+        <h3>BLOCK SMASH</h3>
+        <p>8x8 block puzzle with guaranteed solvable sets.</p>
+        <button class="grey-btn play-btn" onclick="openGame('block-smash')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>MINI SONIC</h3>
+        <p>High-speed platformer with rings, enemies, and loops.</p>
+        <button class="grey-btn play-btn" onclick="openGame('mini-sonic')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>BEAT MAKER</h3>
+        <p>Music studio timeline with drums, piano, and synth.</p>
+        <button class="grey-btn play-btn" onclick="openGame('beat-maker')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>SLIDING PUZZLE</h3>
+        <p>Classic 3x3, 4x4, and 5x5 tile-sliding brainteaser.</p>
+        <button class="grey-btn play-btn" onclick="openGame('sliding-puzzle')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>LIAR'S BUTTON</h3>
+        <p>A manipulative red button that dares you to press it.</p>
+        <button class="grey-btn play-btn" onclick="openGame('liars-button')">PLAY</button>
+      </div>
+    </section>
+
+    <!-- 2 PLAYER GAMES -->
+    <section class="game-grid" id="grid-2p">
+      <div class="game-card">
+        <h3>DONT FLINCH</h3>
+        <p>Stare at the void. Don't jump when the screen snaps.</p>
+        <button class="grey-btn play-btn" onclick="openGame('dont-flinch')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>CHESS (2P)</h3>
+        <p>Pass-and-play tactical battle on a crimson board.</p>
+        <button class="grey-btn play-btn" onclick="openGame('chess-2p')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>TUG-OF-WAR</h3>
+        <p>Mash [A] vs [L] to drag the energy core to your side.</p>
+        <button class="grey-btn play-btn" onclick="openGame('tug-of-war')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>MIND READER</h3>
+        <p>Pick 1–5 secretly. Match to score P1; mismatch for P2.</p>
+        <button class="grey-btn play-btn" onclick="openGame('mind-reader')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>BLIND STOPWATCH</h3>
+        <p>Timer vanishes at 3s. Stop closest to 10.00 seconds.</p>
+        <button class="grey-btn play-btn" onclick="openGame('blind-stopwatch')">PLAY</button>
+      </div>
+    </section>
+
+    <!-- VS AI GAMES -->
+    <section class="game-grid" id="grid-ai">
+      <div class="game-card">
+        <h3>CHESS (VS AI)</h3>
+        <p>Outsmart the computer on a black and red board.</p>
+        <button class="grey-btn play-btn" onclick="openGame('chess-ai')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>COPYCAT</h3>
+        <p>Repeat the AI's escalating light and sound sequences.</p>
+        <button class="grey-btn play-btn" onclick="openGame('copycat')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>RPS: MIND GAMES</h3>
+        <p>The AI tells you its next move—is it bluffing?</p>
+        <button class="grey-btn play-btn" onclick="openGame('rps-mind')">PLAY</button>
+      </div>
+      <div class="game-card">
+        <h3>THE INTERROGATOR</h3>
+        <p>Think of something. The AI will read your mind.</p>
+        <button class="grey-btn play-btn" onclick="openGame('interrogator')">PLAY</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Active Game Arena -->
+  <section id="arena-view" class="arena-container hidden">
+    <div class="arena-header">
+      <button class="grey-btn back-btn" onclick="closeGame()">← BACK TO MENU</button>
+      <h2 id="arena-title">GAME TITLE</h2>
+      <div id="arena-extra"></div>
+    </div>
+    <div id="game-stage"></div>
+  </section>
+
+  <script src="games.js"></script>
+</body>
+</html>
